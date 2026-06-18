@@ -4,6 +4,7 @@ import type { Project } from '../data/portfolio';
 import { getTotalBookPages } from '../data/bookLayout';
 import { useBookDimensions } from '../hooks/useBookDimensions';
 import { scheduleFitBookPages } from '../utils/fitBookPages';
+import { attachBookFormGuards } from '../utils/bookFormGuard';
 import { TableOfContents } from './TableOfContents';
 import { BookPages, type BookActionHandlers } from './BookPages';
 
@@ -15,6 +16,9 @@ export function Book({ projects }: BookProps) {
   const { width: bookWidth, height: bookHeight } = useBookDimensions();
   const bookRef = useRef<HTMLDivElement>(null);
   const flipRef = useRef<PageFlip | null>(null);
+  const dimensionsRef = useRef({ width: bookWidth, height: bookHeight });
+  dimensionsRef.current = { width: bookWidth, height: bookHeight };
+
   const handlersRef = useRef<BookActionHandlers>({
     openCover: () => undefined,
   });
@@ -22,11 +26,17 @@ export function Book({ projects }: BookProps) {
   const [totalPages, setTotalPages] = useState(0);
 
   const flipNext = useCallback(() => {
-    flipRef.current?.flipNext();
+    const flip = flipRef.current;
+    if (!flip) return;
+    if (flip.getCurrentPageIndex() >= flip.getPageCount() - 1) return;
+    flip.flipNext();
   }, []);
 
   const flipPrev = useCallback(() => {
-    flipRef.current?.flipPrev();
+    const flip = flipRef.current;
+    if (!flip) return;
+    if (flip.getCurrentPageIndex() <= 0) return;
+    flip.flipPrev();
   }, []);
 
   handlersRef.current = {
@@ -42,6 +52,7 @@ export function Book({ projects }: BookProps) {
 
   const projectKey = projects.map((p) => p.id).join('|');
 
+  // Init PageFlip once per project set. Page-flip moves DOM nodes — never re-append them for React.
   useLayoutEffect(() => {
     const el = bookRef.current;
     if (!el) return;
@@ -49,9 +60,10 @@ export function Book({ projects }: BookProps) {
     const pages = el.querySelectorAll('.book-page');
     if (pages.length === 0) return;
 
+    const { width, height } = dimensionsRef.current;
     const flip = new PageFlip(el, {
-      width: bookWidth,
-      height: bookHeight,
+      width,
+      height,
       size: 'stretch',
       minWidth: 260,
       maxWidth: 800,
@@ -59,58 +71,64 @@ export function Book({ projects }: BookProps) {
       maxHeight: 1200,
       maxShadowOpacity: 0.45,
       showCover: true,
-      mobileScrollSupport: true,
-      swipeDistance: 30,
+      mobileScrollSupport: false,
+      swipeDistance: 20,
       drawShadow: true,
       flippingTime: 900,
       usePortrait: true,
       startPage: 0,
       autoSize: true,
+      clickEventForward: true,
+      useMouseEvents: true,
+      showPageCorners: true,
     });
 
     flip.loadFromHTML(pages);
     flipRef.current = flip;
+    const removeFormGuards = attachBookFormGuards(el);
     setTotalPages(flip.getPageCount());
     setPageIndex(flip.getCurrentPageIndex());
 
     const onFlip = (e: { data: number }) => {
       setPageIndex(e.data);
-      scheduleFitBookPages(el, bookHeight, 950);
+      scheduleFitBookPages(el, dimensionsRef.current.height, 950);
     };
     flip.on('flip', onFlip);
 
-    const refit = () => {
-      flip.update();
-      scheduleFitBookPages(el, bookHeight, 50);
-    };
-    window.addEventListener('resize', refit);
-
     const onContentLoad = (event: Event) => {
       if (event.target instanceof HTMLImageElement) {
-        scheduleFitBookPages(el, bookHeight, 0);
+        scheduleFitBookPages(el, dimensionsRef.current.height, 0);
       }
     };
     el.addEventListener('load', onContentLoad, true);
 
     const resizeObserver = new ResizeObserver(() => {
-      scheduleFitBookPages(el, bookHeight, 0);
+      flip.update();
+      scheduleFitBookPages(el, dimensionsRef.current.height, 0);
     });
     resizeObserver.observe(el);
 
-    scheduleFitBookPages(el, bookHeight, 100);
-    scheduleFitBookPages(el, bookHeight, 500);
+    scheduleFitBookPages(el, height, 100);
+    scheduleFitBookPages(el, height, 500);
 
     return () => {
-      window.removeEventListener('resize', refit);
+      removeFormGuards();
       el.removeEventListener('load', onContentLoad, true);
       resizeObserver.disconnect();
       flip.destroy();
-      pages.forEach((page) => el.appendChild(page));
       flipRef.current = null;
-      setTotalPages(0);
-      setPageIndex(0);
     };
-  }, [projectKey, bookWidth, bookHeight]);
+  }, [projectKey]);
+
+  // Resize reflow only — do not destroy/recreate PageFlip (that breaks React's DOM tree).
+  useLayoutEffect(() => {
+    const flip = flipRef.current;
+    const el = bookRef.current;
+    if (!flip || !el) return;
+
+    flip.update();
+    scheduleFitBookPages(el, bookHeight, 50);
+  }, [bookWidth, bookHeight]);
 
   const expectedPages = getTotalBookPages(projects.length);
 
@@ -125,7 +143,10 @@ export function Book({ projects }: BookProps) {
         <button
           type="button"
           className="btn btn--nav"
-          onClick={flipPrev}
+          onClick={(e) => {
+            e.stopPropagation();
+            flipPrev();
+          }}
           disabled={pageIndex <= 0}
           aria-label="Previous page"
         >
@@ -137,7 +158,10 @@ export function Book({ projects }: BookProps) {
         <button
           type="button"
           className="btn btn--nav"
-          onClick={flipNext}
+          onClick={(e) => {
+            e.stopPropagation();
+            flipNext();
+          }}
           disabled={totalPages > 0 && pageIndex >= totalPages - 1}
           aria-label="Next page"
         >
@@ -146,10 +170,12 @@ export function Book({ projects }: BookProps) {
       </div>
 
       <div className="book-wrapper">
-        <BookPages ref={bookRef} projects={projects} handlersRef={handlersRef} />
+        <BookPages key={projectKey} ref={bookRef} projects={projects} handlersRef={handlersRef} />
       </div>
 
-      <p className="book-hint handwritten">Swipe or use arrows to flip pages ✨</p>
+      <p className="book-hint handwritten">
+        Swipe to flip pages — or tap <strong>Scroll</strong> above for classic scrolling ✨
+      </p>
     </div>
   );
 }

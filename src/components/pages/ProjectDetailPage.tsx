@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import type { Project } from '../../data/portfolio';
+import { DEFAULT_PROJECT_IMAGE } from '../../data/portfolio';
 import { DesignerMascot } from '../doodles/Mascots';
 import { BookPageInner } from '../BookPageInner';
 
@@ -45,7 +46,7 @@ export function ProjectDetailPage({ project, index, inBook }: ProjectDetailPageP
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 720px"
               onError={(e) => {
                 const img = e.currentTarget;
-                const fallback = '/assets/projects/default.svg';
+                const fallback = DEFAULT_PROJECT_IMAGE;
                 if (img.dataset.fallbackApplied === 'true') return;
                 img.dataset.fallbackApplied = 'true';
                 img.onerror = null;
@@ -73,7 +74,7 @@ export function ProjectDetailPage({ project, index, inBook }: ProjectDetailPageP
           </motion.p>
 
           <div className="project-detail__tech">
-            {project.techStack.map((t, i) =>
+            {(project.techStack ?? []).map((t, i) =>
               inBook ? (
                 <span
                   key={t}

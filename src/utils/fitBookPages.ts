@@ -29,10 +29,11 @@ function fitPageInner(inner: HTMLElement, fallbackHeight?: number) {
 }
 
 /** Scale book page content to fit fixed page height — no scroll needed. */
-export function fitBookPages(bookRoot: HTMLElement | null, fallbackHeight?: number) {
+function fitBookPages(bookRoot: HTMLElement | null, fallbackHeight?: number) {
   if (!bookRoot) return;
 
   bookRoot.querySelectorAll<HTMLElement>('.page__inner--book').forEach((inner) => {
+    if (inner.closest('.page--contact-2')) return;
     fitPageInner(inner, fallbackHeight);
   });
 }

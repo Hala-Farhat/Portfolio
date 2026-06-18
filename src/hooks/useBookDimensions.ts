@@ -9,7 +9,7 @@ const BASE_WIDTH = 520;
 const BASE_HEIGHT = 680;
 const ASPECT = BASE_HEIGHT / BASE_WIDTH;
 
-export function getBookDimensions(): BookDimensions {
+function getBookDimensions(): BookDimensions {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const horizontalPadding = vw < 480 ? 20 : 32;

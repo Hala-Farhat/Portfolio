@@ -53,7 +53,7 @@ export function CoverPage({ onOpen, inBook }: CoverPageProps) {
 
         <motion.div className="cover__typewriter" aria-live="polite" {...fadeIn(inBook, { delay: 0.6 })}>
           <span className="handwritten">{typed}</span>
-          <span className="home__cursor" aria-hidden>
+          <span className="typewriter-cursor" aria-hidden>
             |
           </span>
         </motion.div>

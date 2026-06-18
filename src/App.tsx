@@ -13,10 +13,20 @@ import { defaultProjects } from './data/portfolio';
 
 function AppContent() {
   const [projects, setProjects] = useState<Project[]>(defaultProjects);
+  const [projectsReady, setProjectsReady] = useState(false);
   const { mode } = useViewMode();
+  const projectKey = projects.map((p) => p.id).join('|');
 
   useEffect(() => {
-    loadProjects().then(setProjects);
+    let active = true;
+    loadProjects().then((loaded) => {
+      if (!active) return;
+      setProjects(loaded);
+      setProjectsReady(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -26,9 +36,7 @@ function AppContent() {
           <span className="app-header__brand handwritten">Hala Farhat</span>
         </div>
         <div className="app-header__actions">
-          {mode === 'scroll' && (
-            <TableOfContents onNavigate={() => undefined} projectCount={projects.length} />
-          )}
+          {mode === 'scroll' && <TableOfContents projectCount={projects.length} />}
           <ModeToggle />
           <ThemeToggle />
         </div>
@@ -45,7 +53,11 @@ function AppContent() {
               transition={{ duration: 0.35 }}
               className="app-main__book"
             >
-              <Book projects={projects} />
+              {projectsReady ? (
+                <Book key={projectKey} projects={projects} />
+              ) : (
+                <p className="book-hint handwritten">Opening portfolio book…</p>
+              )}
             </motion.div>
           ) : (
             <motion.div

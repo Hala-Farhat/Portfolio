@@ -1,12 +1,12 @@
 import type { Project } from './portfolio';
-import { defaultProjects } from './portfolio';
+import { defaultProjects, DEFAULT_PROJECT_IMAGE } from './portfolio';
 
 interface ParsedLink {
   label: string;
   url: string;
 }
 
-export function parseWebLinks(text: string): ParsedLink[] {
+function parseWebLinks(text: string): ParsedLink[] {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const links: ParsedLink[] = [];
   let currentLabel = '';
@@ -44,14 +44,34 @@ function normalizeHost(url?: string): string | undefined {
   }
 }
 
-export function mergeProjectsFromLinks(links: ParsedLink[]): Project[] {
+function findMatchingProject(merged: Project[], link: ParsedLink, url: string): Project | undefined {
+  const host = normalizeHost(url);
+  const byHost = merged.find((p) => normalizeHost(p.liveUrl) === host);
+  if (byHost) return byHost;
+
+  const lower = `${link.label} ${url}`.toLowerCase();
+  if (lower.includes('admin') && lower.includes('khabeer')) {
+    return merged.find((p) => p.id === 'khabeer-admin');
+  }
+  if (lower.includes('khabeer')) {
+    return merged.find((p) => p.id === 'khabeer');
+  }
+  if (lower.includes('sutoor')) {
+    return merged.find((p) => p.id === 'sutoor');
+  }
+  if (lower.includes('agile')) {
+    return merged.find((p) => p.id === 'agile');
+  }
+
+  return undefined;
+}
+
+function mergeProjectsFromLinks(links: ParsedLink[]): Project[] {
   const merged = defaultProjects.map((p) => ({ ...p }));
 
   for (const link of links) {
     const url = link.url.replace(/\/$/, '');
-    const host = normalizeHost(url);
-
-    const existing = merged.find((p) => normalizeHost(p.liveUrl) === host);
+    const existing = findMatchingProject(merged, link, url);
 
     if (existing) {
       existing.liveUrl = url;
@@ -144,7 +164,7 @@ function guessProjectTemplate(
   return {
     description: `A web project built with modern technologies — ${name}.`,
     techStack: ['React', 'JavaScript', 'Node.js'],
-    previewImage: '/assets/projects/default.svg',
+    previewImage: DEFAULT_PROJECT_IMAGE,
     featured: false,
     githubUrl: 'https://github.com/Hala-Farhat',
   };

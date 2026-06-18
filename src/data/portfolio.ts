@@ -14,6 +14,8 @@ export interface SkillItem {
   level: number;
 }
 
+export const DEFAULT_PROJECT_IMAGE = '/assets/projects/default.svg';
+
 export const personalInfo = {
   name: 'Hala Farhat',
   title: 'Full-Stack Developer',
@@ -244,7 +246,6 @@ export const defaultProjects: Project[] = [
 
 export const bookSections = [
   { id: 'cover', label: 'Cover', emoji: '📌' },
-  { id: 'home', label: 'Home', emoji: '🏠' },
   { id: 'about', label: 'About Me', emoji: '👩‍💻' },
   { id: 'skills', label: 'Skills', emoji: '🧠' },
   { id: 'projects', label: 'Projects', emoji: '🚀' },

@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useLayoutEffect, useState, type R
 
 export type ViewMode = 'book' | 'scroll';
 
+const STORAGE_KEY = 'hala-view-mode';
+
 interface ViewModeContextValue {
   mode: ViewMode;
   setMode: (mode: ViewMode) => void;
@@ -10,19 +12,27 @@ interface ViewModeContextValue {
 
 const ViewModeContext = createContext<ViewModeContextValue | null>(null);
 
+function readStoredMode(): ViewMode {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === 'scroll' ? 'scroll' : 'book';
+  } catch {
+    return 'book';
+  }
+}
+
 export function ViewModeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<ViewMode>('book');
+  const [mode, setMode] = useState<ViewMode>(readStoredMode);
 
   useLayoutEffect(() => {
     document.documentElement.setAttribute('data-view-mode', mode);
   }, [mode]);
 
   useEffect(() => {
-    if (mode === 'scroll') {
-      localStorage.setItem('hala-view-mode', 'scroll');
-      return;
+    try {
+      localStorage.setItem(STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage errors (private browsing, quota, etc.)
     }
-    localStorage.removeItem('hala-view-mode');
   }, [mode]);
 
   const toggleMode = () => setMode((m) => (m === 'book' ? 'scroll' : 'book'));

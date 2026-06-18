@@ -12,13 +12,12 @@ import {
 
 interface TableOfContentsProps {
   currentPage?: number;
-  onNavigate: (pageIndex: number) => void;
+  onNavigate?: (pageIndex: number) => void;
   projectCount: number;
 }
 
 function getScrollTarget(sectionId: string): string {
   if (sectionId === 'projects') return 'section-projects';
-  if (sectionId === 'home') return 'section-cover';
   return `section-${sectionId}`;
 }
 
@@ -28,7 +27,7 @@ export function TableOfContents({ currentPage = 0, onNavigate, projectCount }: T
 
   const handleClick = (sectionId: string) => {
     if (mode === 'book') {
-      onNavigate(getPageIndexForSection(sectionId, projectCount));
+      onNavigate?.(getPageIndexForSection(sectionId, projectCount));
     } else {
       const el = document.getElementById(getScrollTarget(sectionId));
       el?.scrollIntoView({ behavior: 'smooth', block: 'start' });

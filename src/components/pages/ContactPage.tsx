@@ -1,56 +1,31 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { motion } from 'framer-motion';
 import { personalInfo } from '../../data/portfolio';
 import { fadeIn, fadeInUp } from '../../utils/pageMotion';
 import { MailMascot } from '../doodles/Mascots';
 import { BookPageInner } from '../BookPageInner';
+import { buildGmailComposeLink } from '../../utils/openEmailCompose';
 
 interface ContactPageProps {
   inBook?: boolean;
   part?: 1 | 2;
 }
 
-type SubmitState = 'idle' | 'loading' | 'success' | 'error';
-
 export function ContactPage({ inBook, part = 1 }: ContactPageProps) {
-  const [submitState, setSubmitState] = useState<SubmitState>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
+  const formRef = useRef<HTMLFormElement>(null);
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
+  const handleSendClick = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+
+    const form = formRef.current;
+    if (!form?.reportValidity()) return;
+
     const data = new FormData(form);
-    const name = data.get('name') as string;
-    const email = data.get('email') as string;
-    const message = data.get('message') as string;
+    const subject = String(data.get('subject') ?? '').trim();
+    const message = String(data.get('message') ?? '').trim();
 
-    setSubmitState('loading');
-    setErrorMessage('');
-
-    try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message }),
-      });
-
-      let result: { error?: string; success?: boolean } = {};
-      try {
-        result = await response.json();
-      } catch {
-        throw new Error('Server not available. Restart with: npm run dev');
-      }
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Failed to send message');
-      }
-
-      setSubmitState('success');
-      form.reset();
-    } catch (error) {
-      setSubmitState('error');
-      setErrorMessage(error instanceof Error ? error.message : 'Failed to send message');
-    }
+    const url = buildGmailComposeLink(personalInfo.email, subject, message);
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   if (part === 2) {
@@ -60,69 +35,35 @@ export function ContactPage({ inBook, part = 1 }: ContactPageProps) {
           <motion.h2 className="page__title" {...fadeIn(inBook)}>
             Send a Letter
           </motion.h2>
-          <motion.div {...fadeInUp(inBook, { delay: 0.1 })}>
-          <form
-            className="contact__form letter-paper"
-            onSubmit={handleSubmit}
-          >
+          <form ref={formRef} className="contact__form letter-paper">
             <label className="form-label">
-              Your name
+              Subject
               <input
                 type="text"
-                name="name"
+                name="subject"
                 required
                 className="form-input form-input--hand"
-                placeholder="..."
-                disabled={submitState === 'loading'}
+                placeholder="What's this about?"
               />
             </label>
             <label className="form-label">
-              Your email
-              <input
-                type="email"
-                name="email"
-                required
-                className="form-input form-input--hand"
-                placeholder="you@example.com"
-                disabled={submitState === 'loading'}
-              />
-            </label>
-            <label className="form-label">
-              Your message
+              Message
               <textarea
                 name="message"
                 required
-                rows={inBook ? 3 : 5}
+                rows={inBook ? 4 : 6}
                 className="form-input form-input--hand"
                 placeholder="Write your letter here..."
-                disabled={submitState === 'loading'}
               />
             </label>
-            {submitState === 'error' && (
-              <p className="contact__error" role="alert">
-                {errorMessage}
-              </p>
-            )}
-            {submitState === 'success' && (
-              <p className="contact__success" role="status">
-                Your letter was sent! I&apos;ll get back to you soon.
-              </p>
-            )}
-            <motion.button
-              type="submit"
-              className="btn btn--sketch"
-              whileHover={{ scale: submitState === 'loading' ? 1 : 1.03 }}
-              whileTap={{ scale: submitState === 'loading' ? 1 : 0.98 }}
-              disabled={submitState === 'loading' || submitState === 'success'}
+            <button
+              type="button"
+              className="btn btn--sketch contact__send"
+              onClick={handleSendClick}
             >
-              {submitState === 'loading'
-                ? 'Sending...'
-                : submitState === 'success'
-                  ? 'Sent! ✉️'
-                  : 'Send Letter ✉️'}
-            </motion.button>
+              Send Letter ✉️
+            </button>
           </form>
-          </motion.div>
         </BookPageInner>
       </div>
     );
